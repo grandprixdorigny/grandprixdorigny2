@@ -31,10 +31,12 @@
   @media (prefers-color-scheme: dark) { html, body { background: #0e121b; } }
   /* Par défaut le site reste dans la zone sûre ; dès qu'il annonce qu'il gère les marges
      (message « insets? »), il passe en plein écran, sous l'encoche et la barre d'accueil. */
-  iframe { position: fixed; display: block; border: 0; width: auto; height: auto;
-           top: env(safe-area-inset-top, 0px); bottom: env(safe-area-inset-bottom, 0px);
-           left: env(safe-area-inset-left, 0px); right: env(safe-area-inset-right, 0px); }
-  html.plein iframe { top: 0; bottom: 0; left: 0; right: 0; }
+  /* une iframe ne s'étire pas avec left/right : largeur et hauteur explicites */
+  iframe { position: fixed; display: block; border: 0;
+           top: env(safe-area-inset-top, 0px); left: env(safe-area-inset-left, 0px);
+           width: calc(100% - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px));
+           height: calc(100% - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)); }
+  html.plein iframe { top: 0; left: 0; width: 100%; height: 100%; }
   #sa { position: fixed; visibility: hidden; pointer-events: none;
         padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px); }
   .secours { position: fixed; inset: auto 0 0 0; padding: 10px 16px; font: 13px system-ui, sans-serif;
