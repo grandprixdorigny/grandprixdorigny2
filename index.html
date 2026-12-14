@@ -14,30 +14,58 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="robots" content="noindex, nofollow">  <!-- version de test : à retirer pour une vraie édition -->
 <meta name="color-scheme" content="light dark">
-<meta name="theme-color" media="(prefers-color-scheme: light)" content="#f3f5f9">
-<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#04060b">
-<!-- Mode app (écran d'accueil iPhone / Android) -->
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#f6f8fc">
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0e121b">
+<!-- Mode app (écran d'accueil iPhone / Android), plein écran sous l'heure et la batterie -->
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="GP Dorigny">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2306173a'/%3E%3Cpath d='M30 10 L30 46 L12 46 Z' fill='%23ffffff'/%3E%3Cpath d='M34 16 L34 46 L50 46 Z' fill='%230066FF'/%3E%3Cpath d='M10 50 H54 L48 56 H16 Z' fill='%23FF0000'/%3E%3C/svg%3E">
 <script src="config.js"></script>
 <style>
-  /* même fond que le site (--bg clair / sombre) : Safari en tire la couleur de ses barres */
-  html, body { margin: 0; height: 100%; background: #f3f5f9; }
-  @media (prefers-color-scheme: dark) { html, body { background: #04060b; } }
-  iframe { display: block; width: 100%; height: 100%; border: 0; }
+  /* fond = barre du haut du site (clair / sombre) : Safari en tire la couleur de ses barres */
+  html, body { margin: 0; height: 100%; background: #f6f8fc; }
+  @media (prefers-color-scheme: dark) { html, body { background: #0e121b; } }
+  /* Par défaut le site reste dans la zone sûre ; dès qu'il annonce qu'il gère les marges
+     (message « insets? »), il passe en plein écran, sous l'encoche et la barre d'accueil. */
+  iframe { position: fixed; display: block; border: 0; width: auto; height: auto;
+           top: env(safe-area-inset-top, 0px); bottom: env(safe-area-inset-bottom, 0px);
+           left: env(safe-area-inset-left, 0px); right: env(safe-area-inset-right, 0px); }
+  html.plein iframe { top: 0; bottom: 0; left: 0; right: 0; }
+  #sa { position: fixed; visibility: hidden; pointer-events: none;
+        padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px); }
   .secours { position: fixed; inset: auto 0 0 0; padding: 10px 16px; font: 13px system-ui, sans-serif;
              color: #c9d4ea; background: #06173a; text-align: center; }
   .secours a { color: #fff; }
 </style>
 </head>
 <body>
+<div id="sa"></div>
 <iframe id="app" title="Grand Prix Dorigny" allow="clipboard-write"></iframe>
 <script>
+  /* Plein écran : le site (dans l'iframe) demande les marges d'écran, qu'il ne peut pas lire lui-même. */
+  (function () {
+    var cibles = [], sa = document.getElementById("sa");
+    function marges() {
+      var c = getComputedStyle(sa);
+      return { gpd: "insets", top: parseFloat(c.paddingTop) || 0, right: parseFloat(c.paddingRight) || 0,
+               bottom: parseFloat(c.paddingBottom) || 0, left: parseFloat(c.paddingLeft) || 0 };
+    }
+    function envoyer(w) { try { w.postMessage(marges(), "*"); } catch (e) {} }
+    window.addEventListener("message", function (e) {
+      if (!e.data || e.data.gpd !== "insets?" || !e.source) return;
+      document.documentElement.classList.add("plein");
+      if (cibles.indexOf(e.source) < 0) cibles.push(e.source);
+      envoyer(e.source);
+    });
+    function maj() { setTimeout(function () { cibles.forEach(envoyer); }, 150); }
+    window.addEventListener("resize", maj);
+    window.addEventListener("orientationchange", maj);
+  })();
+
   /* Un seul chargement, directement sur l'onglet demandé : …/#course, #classement ou #inscriptions */
   (function () {
     var APP = window.GPD_APP;   /* réglé dans config.js */
